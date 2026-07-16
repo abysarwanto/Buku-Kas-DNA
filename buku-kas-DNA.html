@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buku Kas Pintar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --cover: #14231C;
+    --cover-deep: #0E1A15;
+    --paper: #FBF6E9;
+    --paper-line: #DCD2AF;
+    --ink: #1F2E24;
+    --ink-soft: #5B6B5E;
+    --gold: #B8863B;
+    --gold-soft: #E9D9B6;
+    --rust: #A23E2F;
+    --rust-soft: #F0D9CE;
+    --shadow: rgba(20,35,28,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    background: var(--cover);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .app{ max-width:720px; margin:0 auto; padding-bottom:48px; }
+
+  /* ---------- COVER / HERO ---------- */
+  .cover{
+    background: radial-gradient(120% 140% at 10% -10%, #1C3527 0%, var(--cover) 45%, var(--cover-deep) 100%);
+    padding: 28px 22px 34px;
+    color: var(--gold-soft);
+    position:relative;
+    overflow:hidden;
+  }
+  .cover::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(180deg, rgba(232,217,182,0.035) 0px, rgba(232,217,182,0.035) 1px, transparent 1px, transparent 26px);
+    pointer-events:none;
+  }
+  .cover-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color: var(--gold);
+    opacity:.85;
+    margin:0 0 6px;
+  }
+  .cover-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:28px;
+    margin:0 0 18px;
+    color:#F6EFDD;
+    letter-spacing:.01em;
+  }
+  .balance-row{
+    display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  }
+  .balance-label{ font-size:13px; color:rgba(246,239,221,0.6); }
+  .balance-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:34px;
+    color:#F6EFDD;
+    letter-spacing:-0.01em;
+  }
+  .cover-stats{
+    display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;
+  }
+  .stat-chip{
+    display:flex; align-items:center; gap:7px;
+    background: rgba(251,246,233,0.06);
+    border:1px solid rgba(251,246,233,0.14);
+    border-radius:8px;
+    padding:8px 12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  .stat-dot{ width:7px; height:7px; border-radius:50%; flex:none; }
+  .stat-chip .amt{ font-weight:600; }
+
+  /* ---------- INPUT CARD ---------- */
+  .entry-card{
+    background: var(--paper);
+    margin: -18px 16px 0;
+    border-radius: 14px;
+    padding: 16px 16px 14px;
+    box-shadow: 0 14px 28px var(--shadow);
+    position:relative;
+    z-index:2;
+  }
+  .entry-row{ display:flex; gap:8px; }
+  .entry-input{
+    flex:1;
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    padding:12px 14px;
+    border-radius:9px;
+    border:1.5px solid var(--paper-line);
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .entry-input:focus{ border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,134,59,0.14); }
+  .entry-input.shake{ animation: shake .32s ease; border-color: var(--rust); }
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    25%{ transform: translateX(-5px); }
+    75%{ transform: translateX(5px); }
+  }
+  .entry-btn{
+    flex:none;
+    width:46px;
+    border:none;
+    border-radius:9px;
+    background: var(--cover);
+    color:#F6EFDD;
+    font-size:20px;
+    cursor:pointer;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .entry-btn:hover{ background:#1C3527; }
+  .entry-btn:active{ transform: scale(0.94); }
+  .entry-hint{
+    font-size:12px; color:var(--ink-soft); margin:8px 2px 0;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .entry-hint.warn{ color: var(--rust); }
+
+  .preview-chip{
+    margin-top:10px;
+    display:none;
+    align-items:center;
+    gap:10px;
+    padding:9px 12px;
+    border-radius:9px;
+    background:#F3EDDB;
+    border:1px dashed var(--paper-line);
+    font-size:13.5px;
+  }
+  .preview-chip.show{ display:flex; }
+  .preview-badge{
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.03em;
+    padding:3px 8px;
+    border-radius:5px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .preview-badge.in{ background:var(--gold-soft); color:#6B4C1D; }
+  .preview-badge.out{ background:var(--rust-soft); color:#7A2E22; }
+  .preview-cat{ color:var(--ink-soft); }
+  .preview-amt{
+    margin-left:auto;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+  }
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    display:flex; gap:4px;
+    margin: 22px 16px 0;
+    background: rgba(251,246,233,0.08);
+    border-radius: 10px;
+    padding:4px;
+  }
+  .tab-btn{
+    flex:1;
+    padding:9px 0;
+    text-align:center;
+    border:none;
+    background:transparent;
+    color: rgba(246,239,221,0.55);
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+    font-weight:600;
+    border-radius:7px;
+    cursor:pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab-btn.active{ background: var(--paper); color: var(--ink); }
+
+  /* ---------- CONTENT PANEL ---------- */
+  .panel{ background: var(--paper); margin:0 16px; border-radius: 0 0 14px 14px; padding: 18px 16px 8px; }
+
+  .panel-summary{
+    display:flex; justify-content:space-between; gap:10px; margin-bottom:16px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .sum-item{ flex:1; }
+  .sum-label{ font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; margin-bottom:3px;}
+  .sum-value{ font-size:16px; font-weight:600; }
+  .sum-value.in{ color:#7A5A20; }
+  .sum-value.out{ color:var(--rust); }
+
+  .chart-wrap{ margin-bottom:6px; }
+  .chart-title{
+    font-family:'Fraunces', serif;
+    font-size:15px;
+    font-weight:600;
+    margin: 4px 0 10px;
+    color:var(--ink);
+  }
+  .legend{ display:flex; gap:14px; font-size:12px; color:var(--ink-soft); margin-top:4px; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend i{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+
+  /* ---------- LEDGER LIST ---------- */
+  .ledger{ margin-top: 18px; }
+  .ledger-row{
+    display:flex; align-items:baseline; gap:8px;
+    padding:10px 2px;
+    border-bottom: 1px dotted var(--paper-line);
+    font-size:14px;
+  }
+  .ledger-row:last-child{ border-bottom:none; }
+  .ledger-cat{
+    flex:none;
+    font-size:10.5px;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    padding:3px 7px;
+    border-radius:5px;
+    white-space:nowrap;
+  }
+  .ledger-cat.in{ background:var(--gold-soft); color:#6B4C1D; }
+  .ledger-cat.out{ background:var(--rust-soft); color:#7A2E22; }
+  .ledger-desc{ flex:none; color:var(--ink); }
+  .ledger-dots{
+    flex:1;
+    border-bottom: 1px dotted var(--paper-line);
+    transform: translateY(-4px);
+    min-width:12px;
+  }
+  .ledger-amt{
+    flex:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger-amt.in{ color:#7A5A20; }
+  .ledger-amt.out{ color:var(--rust); }
+  .ledger-del{
+    flex:none; border:none; background:none; cursor:pointer;
+    color: var(--ink-soft); opacity:.4; font-size:15px; padding:0 0 0 4px;
+    transition: opacity .15s;
+  }
+  .ledger-row:hover .ledger-del{ opacity:.9; }
+  .ledger-time{ font-size:10.5px; color:var(--ink-soft); flex:none; font-family:'IBM Plex Mono', monospace; }
+
+  .ledger-row.flash{ animation: flash 1s ease; }
+  @keyframes flash{
+    0%{ background: #EFE2C0; }
+    100%{ background: transparent; }
+  }
+
+  /* ---------- EMPTY STATE ---------- */
+  .empty{
+    text-align:center;
+    padding: 30px 10px 22px;
+    color: var(--ink-soft);
+  }
+  .empty-title{ font-family:'Fraunces', serif; font-size:16px; color:var(--ink); margin-bottom:4px;}
+  .empty-sub{ font-size:13px; margin-bottom:14px; }
+  .seed-btn{
+    border:1px solid var(--paper-line);
+    background:#fff;
+    color:var(--ink);
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .seed-btn:hover{ border-color: var(--gold); }
+
+  .foot-note{
+    text-align:center; font-size:11.5px; color:rgba(246,239,221,0.4);
+    margin: 18px 16px 0; font-family:'IBM Plex Mono', monospace;
+  }
+  .clear-link{
+    background:none; border:none; color:rgba(246,239,221,0.55); text-decoration:underline;
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; cursor:pointer; padding:0;
+  }
+
+  /* ---------- SYNC / SETTINGS ---------- */
+  .sync-status{
+    display:inline-flex; align-items:center; gap:5px; cursor:pointer;
+    background:none; border:none; color:rgba(246,239,221,0.55);
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; padding:0;
+  }
+  .sync-dot{ width:6px; height:6px; border-radius:50%; background:#7A8A80; flex:none; }
+  .sync-dot.on{ background:#8FBF7A; }
+  .sync-dot.busy{ background:var(--gold); animation:pulse 1s infinite ease-in-out; }
+  .sync-dot.err{ background:var(--rust); }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  .settings-panel{
+    display:none;
+    background: var(--paper);
+    margin: 10px 16px 0;
+    border-radius: 12px;
+    padding: 14px 16px 16px;
+    box-shadow: 0 10px 22px var(--shadow);
+  }
+  .settings-panel.show{ display:block; }
+  .settings-title{
+    font-family:'Fraunces', serif; font-weight:600; font-size:14.5px; margin:0 0 4px; color:var(--ink);
+  }
+  .settings-sub{ font-size:12px; color:var(--ink-soft); margin:0 0 12px; line-height:1.5; }
+  .settings-sub a{ color:var(--ink); }
+  .settings-row{ display:flex; gap:8px; }
+  .settings-input{
+    flex:1; font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+    padding:9px 10px; border-radius:8px; border:1.5px solid var(--paper-line);
+    background:#fff; color:var(--ink); outline:none;
+  }
+  .settings-input:focus{ border-color: var(--gold); }
+  .settings-btn{
+    flex:none; border:none; border-radius:8px; padding:0 14px;
+    background: var(--cover); color:#F6EFDD; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .settings-btn:hover{ background:#1C3527; }
+  .settings-btn.ghost{ background:#fff; color:var(--ink); border:1.5px solid var(--paper-line); }
+  .settings-msg{ font-size:11.5px; margin-top:9px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace; }
+  .settings-msg.err{ color:var(--rust); }
+  .settings-msg.ok{ color:#5F7D4A; }
+  .settings-actions{ display:flex; gap:8px; margin-top:10px; }
+
+  @media (max-width:420px){
+    .cover-title{ font-size:23px; }
+    .balance-value{ font-size:27px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="cover">
+    <p class="cover-eyebrow">Pembukuan Otomatis</p>
+    <h1 class="cover-title">Buku Kas Pintar</h1>
+    <div class="balance-row">
+      <span class="balance-label">Saldo saat ini</span>
+    </div>
+    <div class="balance-value" id="balanceValue">Rp0</div>
+    <div class="cover-stats">
+      <div class="stat-chip"><span class="stat-dot" style="background:var(--gold)"></span>Pemasukan <span class="amt" id="totalIn">Rp0</span></div>
+      <div class="stat-chip"><span class="stat-dot" style="background:var(--rust)"></span>Pengeluaran <span class="amt" id="totalOut">Rp0</span></div>
+    </div>
+  </div>
+
+  <div class="entry-card">
+    <div class="entry-row">
+      <input type="text" class="entry-input" id="entryInput" placeholder="mis. makan pagi 50000, atau gaji 20000000" autocomplete="off">
+      <button class="entry-btn" id="entryBtn" title="Catat">+</button>
+    </div>
+    <p class="entry-hint" id="entryHint">Ketik transaksi lalu tekan Enter — otomatis dikenali pemasukan atau pengeluaran.</p>
+    <div class="preview-chip" id="previewChip">
+      <span class="preview-badge" id="previewBadge">−</span>
+      <span class="preview-cat" id="previewCat">—</span>
+      <span class="preview-amt" id="previewAmt">Rp0</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="harian">Harian</button>
+    <button class="tab-btn" data-tab="mingguan">Mingguan</button>
+    <button class="tab-btn" data-tab="bulanan">Bulanan</button>
+  </div>
+
+  <div class="panel" id="panel"></div>
+
+  <p class="foot-note">
+    <button class="sync-status" id="syncToggle"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Google Sheet: belum tersambung</span></button>
+    &nbsp;·&nbsp; <button class="clear-link" id="clearAllBtn">hapus semua data</button>
+  </p>
+
+  <div class="settings-panel" id="settingsPanel">
+    <p class="settings-title">Sinkronisasi ke Google Sheet</p>
+    <p class="settings-sub">Tempel URL Web App dari Google Apps Script di sini supaya setiap catatan otomatis tersimpan ke Spreadsheet-mu. Belum punya URL-nya? Minta Claude buatkan kode Apps Script-nya.</p>
+    <div class="settings-row">
+      <input type="url" class="settings-input" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+      <button class="settings-btn" id="connectBtn">Sambungkan</button>
+    </div>
+    <div class="settings-actions" id="connectedActions" style="display:none;">
+      <button class="settings-btn ghost" id="copyLinkBtn">Salin link tersambung</button>
+      <button class="settings-btn ghost" id="disconnectBtn">Putuskan</button>
+    </div>
+    <p class="settings-msg" id="settingsMsg"></p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+  /* ============ DATA MODEL ============ */
+  let transactions = []; // {id, type:'in'|'out', category, description, amount, date: Date}
+  let activeTab = 'harian';
+  let lastAddedId = null;
+  let sheetUrl = null;
+  let syncState = 'off'; // 'off' | 'on' | 'busy' | 'err'
+
+  /* ============ KEYWORD DICTIONARIES ============ */
+  const INCOME_KEYWORDS = [
+    ['gaji','Gaji'], ['pendapatan','Pendapatan'], ['pemasukan',null],
+    ['dividen','Investasi'], ['sbn','Investasi'], ['obligasi','Investasi'],
+    ['reksadana','Investasi'], ['saham','Investasi'], ['bunga','Investasi'],
+    ['bonus','Bonus & THR'], ['thr','Bonus & THR'],
+    ['penjualan','Penjualan'], ['jual','Penjualan'],
+    ['cashback','Cashback & Refund'], ['refund','Cashback & Refund'],
+    ['hadiah','Hadiah'], ['warisan','Lainnya'], ['untung','Lainnya'],
+    ['freelance','Freelance'], ['proyek','Freelance']
+  ];
+  const EXPENSE_KEYWORDS = [
+    ['makan','Makanan & Minuman'], ['minum','Makanan & Minuman'], ['jajan','Makanan & Minuman'],
+    ['nongkrong','Makanan & Minuman'], ['kopi','Makanan & Minuman'], ['sarapan','Makanan & Minuman'],
+    ['bensin','Transportasi'], ['ojek','Transportasi'], ['transport','Transportasi'],
+    ['parkir','Transportasi'], ['tol','Transportasi'], ['grab','Transportasi'], ['gojek','Transportasi'],
+    ['listrik','Tagihan & Utilitas'], ['tagihan','Tagihan & Utilitas'], ['internet','Tagihan & Utilitas'],
+    ['pulsa','Tagihan & Utilitas'], ['wifi','Tagihan & Utilitas'], ['air pam','Tagihan & Utilitas'],
+    ['sewa','Tempat Tinggal'], ['kos','Tempat Tinggal'], ['kontrakan','Tempat Tinggal'],
+    ['belanja','Belanja'], ['beli','Belanja'], ['baju','Belanja'],
+    ['cicilan','Cicilan & Utang'], ['utang','Cicilan & Utang'], ['hutang','Cicilan & Utang'],
+    ['zakat','Sosial & Donasi'], ['sedekah','Sosial & Donasi'], ['donasi','Sosial & Donasi'],
+    ['kesehatan','Kesehatan'], ['obat','Kesehatan'], ['dokter','Kesehatan'],
+    ['kuliah','Pendidikan'], ['sekolah','Pendidikan'], ['spp','Pendidikan'], ['buku','Pendidikan'],
+    ['pengeluaran', null]
+  ];
+
+  /* ============ PARSER ============ */
+  function extractAmount(lower){
+    const re = /(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(juta|jt|ribu|rb|k)?/gi;
+    let m, last = null;
+    while((m = re.exec(lower)) !== null){
+      if(/\d/.test(m[0])) last = m;
+    }
+    if(!last) return null;
+    let numStr = last[1];
+    const suffix = last[2] ? last[2].toLowerCase() : null;
+    let multiplier = 1;
+    if(suffix === 'juta' || suffix === 'jt') multiplier = 1000000;
+    else if(suffix === 'ribu' || suffix === 'rb' || suffix === 'k') multiplier = 1000;
+
+    let normalized;
+    if(numStr.includes(',') && numStr.includes('.')){
+      normalized = numStr.replace(/\./g,'').replace(',','.');
+    } else if(numStr.includes(',')){
+      normalized = suffix ? numStr.replace(',','.') : numStr.replace(/,/g,'');
+    } else if(numStr.includes('.')){
+      normalized = suffix ? numStr.replace(',','.') : numStr.replace(/\./g,'');
+    } else {
+      normalized = numStr;
+    }
+    const value = Math.round(parseFloat(normalized) * multiplier);
+    if(!isFinite(value) || value <= 0) return null;
+    return { value, start: last.index, end: last.index + last[0].length };
+  }
+
+  function toTitleCase(str, original){
+    const words = str.trim().split(/\s+/).filter(Boolean);
+    return words.map(w=>{
+      if(/^[A-Za-z]{2,5}$/.test(w) && w === w.toUpperCase()) return w;
+      const lw = w.toLowerCase();
+      return lw.charAt(0).toUpperCase() + lw.slice(1);
+    }).join(' ');
+  }
+
+  function bestCategoryMatch(lower, list){
+    // Prefer the most specific (longest) keyword match; tie-break by earliest position.
+    let best = null;
+    for(const [k,cat] of list){
+      if(!cat) continue;
+      const i = lower.indexOf(k);
+      if(i === -1) continue;
+      if(!best || k.length > best.k.length || (k.length === best.k.length && i < best.i)){ best = {k,cat,i}; }
+    }
+    return best;
+  }
+
+  function detectType(lower){
+    const explicitWords = [['pemasukan','in'],['pengeluaran','out'],['masuk','in'],['keluar','out']];
+    let explicit = null, explicitIdx = Infinity;
+    for(const [w,t] of explicitWords){
+      const i = lower.indexOf(w);
+      if(i !== -1 && i < explicitIdx){ explicitIdx = i; explicit = t; }
+    }
+    const inMatch = bestCategoryMatch(lower, INCOME_KEYWORDS);
+    const outMatch = bestCategoryMatch(lower, EXPENSE_KEYWORDS);
+
+    let type, category;
+    if(explicit){
+      type = explicit;
+      if(type === 'in') category = inMatch ? inMatch.cat : (outMatch ? outMatch.cat : 'Lainnya');
+      else category = outMatch ? outMatch.cat : (inMatch ? inMatch.cat : 'Lainnya');
+    } else if(inMatch && outMatch){
+      if(inMatch.k.length !== outMatch.k.length){
+        if(inMatch.k.length > outMatch.k.length){ type = 'in'; category = inMatch.cat; }
+        else { type = 'out'; category = outMatch.cat; }
+      } else {
+        if(inMatch.i <= outMatch.i){ type = 'in'; category = inMatch.cat; }
+        else { type = 'out'; category = outMatch.cat; }
+      }
+    } else if(inMatch){ type = 'in'; category = inMatch.cat; }
+    else if(outMatch){ type = 'out'; category = outMatch.cat; }
+    else { type = 'out'; category = 'Lainnya'; }
+
+    return { type, category };
+  }
+
+  function parseTransaction(text){
+    const original = text.trim();
+    if(!original) return null;
+    const lower = original.toLowerCase();
+
+    const amt = extractAmount(lower);
+    const { type, category } = detectType(lower);
+
+    // Build description: remove only the amount span, keep the rest as typed
+    let descChars = original;
+    if(amt) descChars = descChars.slice(0, amt.start) + ' ' + descChars.slice(amt.end);
+    let description = toTitleCase(descChars.replace(/\s+/g,' ').trim());
+    if(!description) description = category;
+
+    return { type, category, description, amount: amt ? amt.value : null };
+  }
+
+  /* ============ FORMATTERS ============ */
+  function rp(v){ return 'Rp' + Math.round(v).toLocaleString('id-ID'); }
+  function rpShort(v){
+    const abs = Math.abs(v);
+    if(abs >= 1e9) return (v/1e9).toFixed(1).replace('.0','') + 'M';
+    if(abs >= 1e6) return (v/1e6).toFixed(1).replace('.0','') + 'jt';
+    if(abs >= 1e3) return (v/1e3).toFixed(0) + 'rb';
+    return String(v);
+  }
+  function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+  function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+  const DAY_NAMES = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+  /* ============ GOOGLE SHEET SYNC ============ */
+  function setSyncState(state, msg){
+    syncState = state;
+    const dot = document.getElementById('syncDot');
+    const label = document.getElementById('syncLabel');
+    dot.className = 'sync-dot' + (state==='on'?' on':state==='busy'?' busy':state==='err'?' err':'');
+    label.textContent = msg || (
+      state === 'on' ? 'Google Sheet: tersambung' :
+      state === 'busy' ? 'Google Sheet: menyinkronkan…' :
+      state === 'err' ? 'Google Sheet: gagal sinkron' :
+      'Google Sheet: belum tersambung'
+    );
+  }
+
+  function rowsToTransactions(rows){
+    return rows.map(r => ({
+      id: String(r.id),
+      type: r.type === 'in' ? 'in' : 'out',
+      category: r.category || 'Lainnya',
+      description: r.description || r.category || 'Transaksi',
+      amount: Number(r.amount) || 0,
+      date: r.date ? new Date(r.date) : new Date()
+    })).filter(t => t.amount > 0 && !isNaN(t.date.getTime()));
+  }
+
+  async function syncFromSheet(){
+    if(!sheetUrl) return;
+    setSyncState('busy');
+    try{
+      const res = await fetch(sheetUrl, { method:'GET' });
+      const data = await res.json();
+      if(!data.ok) throw new Error(data.error || 'unknown');
+      transactions = rowsToTransactions(data.transactions || []);
+      setSyncState('on');
+      render();
+    } catch(err){
+      setSyncState('err', 'Google Sheet: gagal memuat data');
+    }
+  }
+
+  async function pushToSheet(action, payload){
+    if(!sheetUrl) return;
+    setSyncState('busy');
+    try{
+      await fetch(sheetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
+        body: JSON.stringify({ action, ...payload })
+      });
+      setSyncState('on');
+    } catch(err){
+      setSyncState('err', 'Google Sheet: perubahan belum tersinkron');
+    }
+  }
+
+  function connectSheet(url, opts){
+    opts = opts || {};
+    sheetUrl = url;
+    const params = new URLSearchParams(window.location.search);
+    params.set('sheet', url);
+    history.replaceState(null, '', window.location.pathname + '?' + params.toString());
+    document.getElementById('connectedActions').style.display = 'flex';
+    document.getElementById('sheetUrlInput').value = url;
+    if(!opts.silent) document.getElementById('settingsMsg').textContent = '';
+    syncFromSheet();
+  }
+
+  function disconnectSheet(){
+    sheetUrl = null;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('sheet');
+    const qs = params.toString();
+    history.replaceState(null, '', window.location.pathname + (qs ? '?'+qs : ''));
+    document.getElementById('connectedActions').style.display = 'none';
+    setSyncState('off');
+  }
+
+  /* ============ SEED DEMO DATA ============ */
+  function seedDemo(){
+    const now = new Date();
+    const items = [
+      [6,'out','Makanan & Minuman','Makan Pagi',22000],[6,'out','Transportasi','Bensin',30000],
+      [6,'in','Gaji','Gaji Bulanan',4200000],[6,'out','Makanan & Minuman','Makan Malam',35000],
+      [5,'out','Makanan & Minuman','Kopi',18000],[5,'out','Tagihan & Utilitas','Pulsa',50000],
+      [5,'out','Transportasi','Ojek',15000],
+      [4,'out','Makanan & Minuman','Makan Siang',28000],[4,'in','Cashback & Refund','Cashback E-wallet',12000],
+      [3,'out','Belanja','Belanja Bulanan',175000],[3,'out','Makanan & Minuman','Jajan',20000],
+      [2,'out','Makanan & Minuman','Makan Pagi',25000],[2,'out','Transportasi','Parkir',5000],
+      [1,'out','Makanan & Minuman','Makan Siang',30000],[1,'in','Investasi','Kupon SBN',150000],
+      [0,'out','Makanan & Minuman','Makan Pagi',24000],[0,'out','Transportasi','Bensin',40000],
+      [10,'in','Investasi','Dividen Saham',300000],[15,'out','Tempat Tinggal','Sewa Kos',900000],
+      [18,'out','Cicilan & Utang','Cicilan Motor',650000],[20,'out','Kesehatan','Obat',45000],
+      [22,'in','Bonus & THR','Bonus Proyek',500000],[25,'out','Belanja','Baju',120000],
+    ];
+    items.forEach(([daysAgo,type,category,description,amount],i)=>{
+      const d = new Date(now); d.setDate(d.getDate()-daysAgo); d.setHours(8+(i%10),15,0,0);
+      transactions.push({ id: 'seed-'+i, type, category, description, amount, date: d });
+    });
+    transactions.sort((a,b)=> a.date - b.date);
+    render();
+  }
+
+  /* ============ RENDER: HEADER TOTALS ============ */
+  function renderHeader(){
+    let totalIn = 0, totalOut = 0;
+    transactions.forEach(t=>{ if(t.type==='in') totalIn += t.amount; else totalOut += t.amount; });
+    document.getElementById('balanceValue').textContent = rp(totalIn - totalOut);
+    document.getElementById('totalIn').textContent = rp(totalIn);
+    document.getElementById('totalOut').textContent = rp(totalOut);
+  }
+
+  /* ============ SVG BAR CHART ============ */
+  function svgBarChart(labels, seriesIn, seriesOut, opts){
+    opts = opts || {};
+    const w = 640, h = 190;
+    const padL = 4, padR = 4, padT = 10, padB = 26;
+    const chartW = w - padL - padR, chartH = h - padT - padB;
+    const n = labels.length;
+    const groupW = chartW / n;
+    const barW = Math.min(16, groupW * 0.28);
+    const maxVal = Math.max(1, ...seriesIn, ...seriesOut);
+
+    let bars = '';
+    let axisLabels = '';
+    for(let i=0;i<n;i++){
+      const cx = padL + groupW*i + groupW/2;
+      const hIn = (seriesIn[i]/maxVal) * chartH;
+      const hOut = (seriesOut[i]/maxVal) * chartH;
+      const yIn = padT + chartH - hIn;
+      const yOut = padT + chartH - hOut;
+      bars += `<rect x="${cx - barW - 2}" y="${yIn.toFixed(1)}" width="${barW}" height="${Math.max(hIn,0.5).toFixed(1)}" rx="2.5" fill="var(--gold)"/>`;
+      bars += `<rect x="${cx + 2}" y="${yOut.toFixed(1)}" width="${barW}" height="${Math.max(hOut,0.5).toFixed(1)}" rx="2.5" fill="var(--rust)"/>`;
+      axisLabels += `<text x="${cx}" y="${h-8}" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="var(--ink-soft)">${labels[i]}</text>`;
+    }
+    const baseline = `<line x1="${padL}" y1="${padT+chartH}" x2="${w-padR}" y2="${padT+chartH}" stroke="var(--paper-line)" stroke-width="1"/>`;
+
+    return `<svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">${baseline}${bars}${axisLabels}</svg>`;
+  }
+
+  /* ============ SVG DONUT CHART (category breakdown, expenses) ============ */
+  const CAT_COLORS = ['#A23E2F','#C9673F','#D98A4F','#B8863B','#8C9B5E','#5B8266','#3F6E63','#476B8C','#6E5B8C','#8C4F6E'];
+
+  function svgDonut(catTotals){
+    const entries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const total = entries.reduce((s,[,v])=>s+v,0);
+    if(total <= 0) return { svg: '', legend: '' };
+    const size = 132, r = 52, cx = size/2, cy = size/2, sw = 20;
+    let angle = -90;
+    let paths = '';
+    let legend = '';
+    entries.forEach(([cat,val],i)=>{
+      const frac = val/total;
+      const sweep = frac * 360;
+      const large = sweep > 180 ? 1 : 0;
+      const a0 = angle * Math.PI/180;
+      const a1 = (angle+sweep) * Math.PI/180;
+      const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
+      const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+      const color = CAT_COLORS[i % CAT_COLORS.length];
+      if(entries.length === 1){
+        paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}"/>`;
+      } else {
+        paths += `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${color}" stroke-width="${sw}"/>`;
+      }
+      legend += `<span><i style="background:${color}"></i>${cat} · ${rpShort(val)}</span>`;
+      angle += sweep;
+    });
+    const svg = `<svg viewBox="0 0 ${size} ${size}" style="width:132px; height:132px; flex:none;">${paths}</svg>`;
+    return { svg, legend };
+  }
+
+  /* ============ TAB DATA BUILDERS ============ */
+  function buildDaily(){
+    const today = new Date();
+    const items = transactions.filter(t=>sameDay(t.date, today)).sort((a,b)=>b.date-a.date);
+    const totalIn = items.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+    const totalOut = items.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+
+    // hourly buckets (group into 4 blocks: pagi/siang/sore/malam) for the day's bar chart
+    const blocks = [['Pagi',5,11],['Siang',11,15],['Sore',15,18],['Malam',18,24]];
+    const bin = [0,0,0,0], binOut=[0,0,0,0];
+    items.forEach(t=>{
+      const hr = t.date.getHours();
+      let idx = blocks.findIndex(([,a,b])=> hr>=a && hr<b);
+      if(idx === -1) idx = 0;
+      if(t.type==='in') bin[idx]+=t.amount; else binOut[idx]+=t.amount;
+    });
+    return { items, totalIn, totalOut, labels: blocks.map(b=>b[0]), seriesIn: bin, seriesOut: binOut };
+  }
+
+  function buildWeekly(){
+    const today = startOfDay(new Date());
+    const days = [];
+    for(let i=6;i>=0;i--){ const d = new Date(today); d.setDate(d.getDate()-i); days.push(d); }
+    const items = transactions.filter(t=> days.some(d=>sameDay(d,t.date)) ).sort((a,b)=>b.date-a.date);
+    const totalIn = items.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+    const totalOut = items.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+    const seriesIn = days.map(d=> transactions.filter(t=>t.type==='in' && sameDay(t.date,d)).reduce((s,t)=>s+t.amount,0));
+    const seriesOut = days.map(d=> transactions.filter(t=>t.type==='out' && sameDay(t.date,d)).reduce((s,t)=>s+t.amount,0));
+    const labels = days.map(d=> DAY_NAMES[d.getDay()]);
+    return { items, totalIn, totalOut, labels, seriesIn, seriesOut };
+  }
+
+  function buildMonthly(){
+    const now = new Date();
+    const items = transactions.filter(t=> t.date.getFullYear()===now.getFullYear() && t.date.getMonth()===now.getMonth() ).sort((a,b)=>b.date-a.date);
+    const totalIn = items.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+    const totalOut = items.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+
+    const weekOf = d => Math.floor((d.getDate()-1)/7);
+    const nWeeks = Math.ceil(new Date(now.getFullYear(), now.getMonth()+1, 0).getDate() / 7);
+    const seriesIn = Array(nWeeks).fill(0), seriesOut = Array(nWeeks).fill(0);
+    items.forEach(t=>{ const w = weekOf(t.date); if(t.type==='in') seriesIn[w]+=t.amount; else seriesOut[w]+=t.amount; });
+    const labels = seriesIn.map((_,i)=> 'M'+(i+1));
+
+    const catTotals = {};
+    items.filter(t=>t.type==='out').forEach(t=>{ catTotals[t.category] = (catTotals[t.category]||0) + t.amount; });
+
+    return { items, totalIn, totalOut, labels, seriesIn, seriesOut, catTotals };
+  }
+
+  /* ============ RENDER LEDGER ROWS ============ */
+  function renderLedgerRows(items){
+    if(!items.length){
+      return `<div class="empty">
+        <div class="empty-title">Belum ada catatan</div>
+        <div class="empty-sub">Ketik transaksi di atas, atau coba dulu dengan data contoh.</div>
+        <button class="seed-btn" id="seedBtn">Muat data contoh</button>
+      </div>`;
+    }
+    return items.map(t=>{
+      const timeStr = t.date.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + ' · ' + t.date.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+      const flash = t.id === lastAddedId ? ' flash' : '';
+      return `<div class="ledger-row${flash}" data-id="${t.id}">
+        <span class="ledger-cat ${t.type}">${t.category}</span>
+        <span class="ledger-desc">${t.description}</span>
+        <span class="ledger-dots"></span>
+        <span class="ledger-time">${timeStr}</span>
+        <span class="ledger-amt ${t.type}">${t.type==='in'?'+':'−'} ${rp(t.amount)}</span>
+        <button class="ledger-del" data-del="${t.id}" title="Hapus">×</button>
+      </div>`;
+    }).join('');
+  }
+
+  /* ============ MAIN PANEL RENDER ============ */
+  function render(){
+    renderHeader();
+    const panel = document.getElementById('panel');
+    let data, chartTitle;
+    if(activeTab === 'harian'){ data = buildDaily(); chartTitle = 'Arus kas hari ini'; }
+    else if(activeTab === 'mingguan'){ data = buildWeekly(); chartTitle = 'Arus kas 7 hari terakhir'; }
+    else { data = buildMonthly(); chartTitle = 'Arus kas bulan ini'; }
+
+    const hasAny = data.items.length > 0;
+    const chart = hasAny ? svgBarChart(data.labels, data.seriesIn, data.seriesOut) : '';
+
+    let donutBlock = '';
+    if(activeTab === 'bulanan' && Object.keys(data.catTotals||{}).length){
+      const { svg, legend } = svgDonut(data.catTotals);
+      if(svg){
+        donutBlock = `<div class="chart-wrap">
+          <div class="chart-title">Pengeluaran per kategori</div>
+          <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+            ${svg}
+            <div class="legend" style="flex-direction:column; align-items:flex-start; gap:6px;">${legend}</div>
+          </div>
+        </div>`;
+      }
+    }
+
+    panel.innerHTML = `
+      <div class="panel-summary">
+        <div class="sum-item"><div class="sum-label">Pemasukan</div><div class="sum-value in">${rp(data.totalIn)}</div></div>
+        <div class="sum-item"><div class="sum-label">Pengeluaran</div><div class="sum-value out">${rp(data.totalOut)}</div></div>
+        <div class="sum-item"><div class="sum-label">Selisih</div><div class="sum-value">${rp(data.totalIn-data.totalOut)}</div></div>
+      </div>
+      ${hasAny ? `<div class="chart-wrap">
+        <div class="chart-title">${chartTitle}</div>
+        ${chart}
+        <div class="legend"><span><i style="background:var(--gold)"></i>Pemasukan</span><span><i style="background:var(--rust)"></i>Pengeluaran</span></div>
+      </div>` : ''}
+      ${donutBlock}
+      <div class="ledger">${renderLedgerRows(data.items)}</div>
+    `;
+
+    const seedBtn = document.getElementById('seedBtn');
+    if(seedBtn) seedBtn.addEventListener('click', seedDemo);
+    panel.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.getAttribute('data-del');
+        transactions = transactions.filter(t=>t.id !== id);
+        render();
+        if(sheetUrl && !id.startsWith('seed-')) pushToSheet('delete', { id });
+      });
+    });
+
+    lastAddedId = null;
+  }
+
+  /* ============ INPUT HANDLING ============ */
+  const input = document.getElementById('entryInput');
+  const hint = document.getElementById('entryHint');
+  const previewChip = document.getElementById('previewChip');
+  const previewBadge = document.getElementById('previewBadge');
+  const previewCat = document.getElementById('previewCat');
+  const previewAmt = document.getElementById('previewAmt');
+
+  function updatePreview(){
+    const text = input.value;
+    if(!text.trim()){ previewChip.classList.remove('show'); hint.classList.remove('warn'); hint.textContent = 'Ketik transaksi lalu tekan Enter — otomatis dikenali pemasukan atau pengeluaran.'; return; }
+    const parsed = parseTransaction(text);
+    if(!parsed){ previewChip.classList.remove('show'); return; }
+    previewChip.classList.add('show');
+    previewBadge.textContent = parsed.type === 'in' ? '↑ Masuk' : '↓ Keluar';
+    previewBadge.className = 'preview-badge ' + (parsed.type === 'in' ? 'in' : 'out');
+    previewCat.textContent = parsed.category + ' · ' + parsed.description;
+    if(parsed.amount){
+      previewAmt.textContent = rp(parsed.amount);
+      hint.classList.remove('warn');
+      hint.textContent = 'Tekan Enter untuk mencatat.';
+    } else {
+      previewAmt.textContent = '—';
+      hint.classList.add('warn');
+      hint.textContent = 'Nominal belum terdeteksi, contoh: makan siang 25000';
+    }
+  }
+
+  function commitEntry(){
+    const text = input.value;
+    const parsed = parseTransaction(text);
+    if(!parsed || !parsed.amount){
+      input.classList.add('shake');
+      hint.classList.add('warn');
+      hint.textContent = 'Nominal belum terdeteksi, contoh: makan siang 25000';
+      setTimeout(()=> input.classList.remove('shake'), 320);
+      return;
+    }
+    const id = 't-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
+    const t = { id, type: parsed.type, category: parsed.category, description: parsed.description, amount: parsed.amount, date: new Date() };
+    transactions.push(t);
+    lastAddedId = id;
+    input.value = '';
+    previewChip.classList.remove('show');
+    hint.classList.remove('warn');
+    hint.textContent = 'Tercatat! Ketik transaksi berikutnya.';
+    render();
+    input.focus();
+    if(sheetUrl) pushToSheet('add', { transaction: { ...t, date: t.date.toISOString() } });
+  }
+
+  input.addEventListener('input', updatePreview);
+  input.addEventListener('keydown', e=>{ if(e.key === 'Enter') commitEntry(); });
+  document.getElementById('entryBtn').addEventListener('click', commitEntry);
+
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTab = btn.getAttribute('data-tab');
+      render();
+    });
+  });
+
+  document.getElementById('clearAllBtn').addEventListener('click', ()=>{
+    const msg = sheetUrl ? 'Hapus semua catatan? Ini juga akan menghapus baris di Google Sheet yang tersambung.' : 'Hapus semua catatan pada sesi ini?';
+    if(transactions.length && !confirm(msg)) return;
+    transactions = [];
+    render();
+    if(sheetUrl) pushToSheet('clear', {});
+  });
+
+  /* ============ SETTINGS PANEL ============ */
+  const settingsPanel = document.getElementById('settingsPanel');
+  const settingsMsg = document.getElementById('settingsMsg');
+  const sheetUrlInput = document.getElementById('sheetUrlInput');
+
+  document.getElementById('syncToggle').addEventListener('click', ()=>{
+    settingsPanel.classList.toggle('show');
+  });
+
+  document.getElementById('connectBtn').addEventListener('click', ()=>{
+    const url = sheetUrlInput.value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){
+      settingsMsg.className = 'settings-msg err';
+      settingsMsg.textContent = 'URL sepertinya bukan URL Web App Apps Script yang valid.';
+      return;
+    }
+    settingsMsg.className = 'settings-msg ok';
+    settingsMsg.textContent = 'Menyambungkan…';
+    connectSheet(url);
+  });
+
+  document.getElementById('disconnectBtn').addEventListener('click', ()=>{
+    disconnectSheet();
+    settingsMsg.className = 'settings-msg';
+    settingsMsg.textContent = 'Diputuskan. Catatan baru hanya tersimpan di sesi ini lagi.';
+  });
+
+  document.getElementById('copyLinkBtn').addEventListener('click', async ()=>{
+    try{
+      await navigator.clipboard.writeText(window.location.href);
+      settingsMsg.className = 'settings-msg ok';
+      settingsMsg.textContent = 'Link tersalin! Simpan/bookmark supaya otomatis tersambung lagi nanti.';
+    } catch(err){
+      settingsMsg.className = 'settings-msg';
+      settingsMsg.textContent = window.location.href;
+    }
+  });
+
+  /* ============ INIT ============ */
+  render();
+
+  const initialParam = new URLSearchParams(window.location.search).get('sheet');
+  if(initialParam){
+    connectSheet(initialParam, { silent: true });
+  }
+
+})();
+</script>
+</body>
+</html>
